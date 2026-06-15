@@ -78,6 +78,25 @@ For the following, which are not released by MathWorks, select the option 'Add t
 
 And you're done! Now, all methods that depend on C/C++ code are ready to go.
 
+#### macOS without the full Xcode install
+
+The Xcode Command Line Tools (`xcode-select --install`) are sufficient to compile LOVAMAP's MEX files — the full Xcode app is not required. However, on a CLT-only Mac, `mex -setup C++` may report:
+
+```
+Warning: Xcode is installed, but its license has not been accepted.
+Error using mex
+Supported compiler not detected.
+```
+
+This happens because MATLAB checks for an accepted Xcode license via user preferences and finds none. Mark the license as accepted by running the following in a terminal:
+
+```bash
+defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense 14.0
+defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense_v3 14.0
+```
+
+Then re-run `mex -setup C++` in MATLAB and proceed with `setup_lovamap`.
+
 
 ## Instructions for use
 ### Quick start
