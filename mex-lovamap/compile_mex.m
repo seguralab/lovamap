@@ -14,7 +14,12 @@ commonFlags = {
 
 if isMac
     % macOS-specific rpath fix
-    engineLibPath = fullfile(matlabroot, 'extern', 'bin', 'maci64');
+    if strcmp(computer, 'MACA64')
+        macArch = 'maca64';   % Apple Silicon
+    else
+        macArch = 'maci64';   % Intel
+    end
+    engineLibPath = fullfile(matlabroot, 'extern', 'bin', macArch);
     mex('-silent', ...
         commonFlags{:}, ...
         ['-L' engineLibPath], ...

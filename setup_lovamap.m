@@ -12,13 +12,22 @@ function setup_lovamap()
     v = ver;
     installedToolboxes = {v.Name};
 
+    missing = {};
     for i = 1:length(requiredToolboxes)
-        if ~ismember(requiredToolboxes{i}, installedToolboxes)
-            fprintf('Installing MathWorks toolbox: %s\n', requiredToolboxes{i});
-            matlab.addons.installToolbox(requiredToolboxes{i}); % Optional: Use Add-On Explorer manually if this fails
-        else
+        if ismember(requiredToolboxes{i}, installedToolboxes)
             fprintf('✔ %s already installed.\n', requiredToolboxes{i});
+        else
+            fprintf('✘ Missing: %s\n', requiredToolboxes{i});
+            missing{end+1} = requiredToolboxes{i}; %#ok<AGROW>
         end
+    end
+
+    if ~isempty(missing)
+        fprintf(['\nOne or more required MathWorks toolboxes are missing.\n' ...
+                 'MATLAB does not allow these to be installed from a script.\n' ...
+                 'Install them via:  Home tab > Add-Ons > Get Add-Ons  (search by name)\n' ...
+                 'Then re-run setup_lovamap.\n']);
+        return;
     end
 
     %% 2. Install third-party dependencies (if not already on path)
@@ -69,11 +78,24 @@ function setup_lovamap()
         warning('No supported C++ compiler configured.');
     
         if ismac
-            fprintf(['On macOS, MATLAB requires the full Xcode installation to compile MEX files.\n' ...
-                     '   Steps:\n' ...
-                     '   1. Install Xcode from the App Store\n' ...
-                     '   2. Run:  sudo xcodebuild -license accept\n' ...
-                     '   3. In MATLAB:  mex -setup C++\n\n']);
+            cltClang = '/Library/Developer/CommandLineTools/usr/bin/clang++';
+            xcodeApp = '/Applications/Xcode.app';
+            if exist(cltClang, 'file') && ~exist(xcodeApp, 'dir')
+                fprintf(['Detected Xcode Command Line Tools but no full Xcode install.\n' ...
+                         'MATLAB''s mex setup checks for an accepted Xcode license and fails\n' ...
+                         'when only the Command Line Tools are present. To work around this,\n' ...
+                         'run the following in a terminal to mark the license as accepted:\n\n' ...
+                         '   defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense 14.0\n' ...
+                         '   defaults write com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense_v3 14.0\n\n' ...
+                         'Then in MATLAB:  mex -setup C++\n\n']);
+            else
+                fprintf(['On macOS, MATLAB needs either the full Xcode install or the Xcode\n' ...
+                         'Command Line Tools to compile MEX files.\n' ...
+                         '   Steps:\n' ...
+                         '   1. Install Xcode from the App Store, OR run:  xcode-select --install\n' ...
+                         '   2. If using full Xcode, run:  sudo xcodebuild -license accept\n' ...
+                         '   3. In MATLAB:  mex -setup C++\n\n']);
+            end
         elseif ispc
             fprintf(['On Windows, you can install the MinGW-w64 compiler using MATLAB Add-On Explorer.\n' ...
                      '   Then run in MATLAB:  mex -setup C++\n\n']);
@@ -92,9 +114,11 @@ function setup_lovamap()
     try
         fprintf('Compiling MEX files...\n');
         mexDir = fullfile(pwd, 'mex-lovamap');
+        oldDir = pwd;
+        restoreDir = onCleanup(@() cd(oldDir));
         cd(mexDir);
         compile_mex;
-        cd('..');
+        clear restoreDir;
         fprintf('✔ MEX files compiled successfully.\n');
     catch ME
         warning(ME.id, '%s', ME.message);
@@ -119,7 +143,7 @@ function setup_lovamap()
     end
 
 
-    %% 4. Save the updated path
+    %% 5. Done
     fprintf('--- LOVAMAP SETUP COMPLETE ---\n');
 end
 
